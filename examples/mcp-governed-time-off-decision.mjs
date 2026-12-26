@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file Exercise HollyHR's frozen MCP prepare, human-confirm and commit decision flow.
+ * @file Decide time off over MCP with a named tool and HollyHR's human approval form.
  */
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
@@ -27,8 +27,8 @@ if (decision === "approve" && responseNote) {
   throw new Error("HOLLYHR_TIME_OFF_RESPONSE_NOTE is supported only for decline decisions.");
 }
 
-if (responseNote && responseNote.length > 512) {
-  throw new Error("HOLLYHR_TIME_OFF_RESPONSE_NOTE must be 512 characters or fewer.");
+if (responseNote && responseNote.length > 2000) {
+  throw new Error("HOLLYHR_TIME_OFF_RESPONSE_NOTE must be 2,000 characters or fewer.");
 }
 
 if (!stdin.isTTY || !stdout.isTTY) {
@@ -92,47 +92,28 @@ try {
   }
 
   const current = await client.callTool({
-    name: "call_api_operation",
-    arguments: {
-      operation_id: "getTimeOff",
-      args: { pathParams: { timeOffId } },
-    },
+    name: "get_time_off",
+    arguments: { time_off_id: timeOffId },
   });
   console.error("Current safe time-off projection:");
-  console.error(JSON.stringify(requireStructuredContent(current, "getTimeOff"), null, 2));
+  console.error(JSON.stringify(requireStructuredContent(current, "get_time_off"), null, 2));
 
-  const args = {
-    pathParams: { timeOffId },
-    ...(decision === "decline" && responseNote
-      ? { body: { response_note: responseNote } }
-      : {}),
-  };
-  const operationId = decision === "approve" ? "approveTimeOff" : "declineTimeOff";
-  const prepared = await client.callTool({
-    name: "prepare_api_write",
-    arguments: { operation_id: operationId, args },
+  // One call: HollyHR freezes the change, asks for approval, then saves it.
+  const tool = decision === "approve" ? "approve_time_off" : "decline_time_off";
+  const decided = await client.callTool({
+    name: tool,
+    arguments: {
+      time_off_id: timeOffId,
+      ...(decision === "decline" && responseNote ? { response_note: responseNote } : {}),
+    },
   });
-  const preparation = requireStructuredContent(prepared, "prepare_api_write");
-  const confirmationToken = preparation.confirmation_token;
+  const result = requireStructuredContent(decided, tool);
 
-  if (typeof confirmationToken !== "string") {
-    throw new Error("Preparation returned no confirmation token, so the example stopped.");
-  }
-
-  console.error("\nFrozen write for review:");
-  console.error(JSON.stringify(preparation.frozen_payload, null, 2));
-  console.error("The signed confirmation token is intentionally held in memory and not printed.");
-
-  const committed = await client.callTool({
-    name: "commit_api_write",
-    arguments: { confirmation_token: confirmationToken },
-  });
-
-  if (!approvalRequested) {
+  if (!approvalRequested || result.approval_required) {
     throw new Error("The server did not request host confirmation, so the result is not trusted.");
   }
 
-  console.log(JSON.stringify(requireStructuredContent(committed, "commit_api_write"), null, 2));
+  console.log(JSON.stringify(result, null, 2));
 } finally {
   readline.close();
   await transport.close();

@@ -11,21 +11,24 @@ the complete public OpenAPI contract.
 Neither collection contains an API key. After importing or forking a
 collection, set these collection variables locally:
 
-- `baseUrl`: `https://<your-workspace>.hollyhr.com/api/v1`
+- `baseUrl`: `https://sandbox.hollyhr.com/api/v1` with an `hhr_test_` key, or
+  `https://app.hollyhr.com/api/v1` with a key from your own workspace
 - `bearerToken`: an organisation-scoped API key with only the scopes needed by
   the requests you intend to run
 
+Then send **1. Confirm the connected workspace** in `HollyHR - Start Here`. A
+`200` response names your organisation and the scopes the key has.
+
 Use a disposable tenant while evaluating writes. Keep conditional `If-Match`
 headers and idempotency keys intact, and review the
-[write-safety guide](https://developers.hollyhr.com/write-safety) before making
+[conditional updates guide](https://developers.hollyhr.com/requests#conditional-updates) before making
 changes.
 
 ## Source and maintenance
 
 The API reference collection was generated from HollyHR's public
-[OpenAPI 3.1 document](https://developers.hollyhr.com/openapi.v1.yaml), then
-curated so optional query parameters are disabled by default and no credential
-is stored. The importable Postman Collection v2.1 JSON files in this directory
+[OpenAPI 3.1 document](https://developers.hollyhr.com/openapi.v1.yaml), with
+optional query parameters disabled by default and no credential stored. The importable Postman Collection v2.1 JSON files in this directory
 are the portable source for the hosted workspace.
 
 When the public contract changes, regenerate the reference collection from the

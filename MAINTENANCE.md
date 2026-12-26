@@ -1,6 +1,6 @@
 # Maintenance
 
-Paul Gould is the accountable owner for this repository. HollyHR reviews
+The HollyHR maintainers own this repository. HollyHR reviews
 dependency updates weekly and performs a human example review whenever the
 public API, hosted MCP write contract or official SDK changes.
 
