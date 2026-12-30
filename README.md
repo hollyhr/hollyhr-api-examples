@@ -17,7 +17,7 @@ scope.
 | `governed-time-off-decision.mjs` | Approve or decline a pending request with ETag, idempotency and request-ID evidence |
 | `verify-webhook-signature.mjs` | Verify a captured webhook without trusting its body first |
 | `mcp-whoami.mjs` | Connect to hosted MCP, list the available tools and call `whoami` |
-| `mcp-governed-time-off-decision.mjs` | Review a frozen MCP decision and require interactive host confirmation before commit |
+| `mcp-governed-time-off-decision.mjs` | Approve or decline a pending request over MCP, only after a person agrees, with or without HollyHR's approval form |
 | `first_call.py` | Make the first API calls with Python's standard library and no package install |
 | `postman/` | Start-here and full API-reference collections for Postman |
 
@@ -95,8 +95,8 @@ lists tool names and calls the read-only `whoami` tool.
 
 ### Approve or decline time off through MCP
 
-The governed example requires `time_off:read`, `time_off:decisions:write` and
-`mcp:write` plus a modern confirmation-capable MCP connection:
+Use a key with `time_off:read`, `time_off:decisions:write`, `mcp:write` and
+`people:read`, which lets HollyHR name the person in the change you approve:
 
 ```bash
 export HOLLYHR_TIME_OFF_ID="tof_..."
@@ -104,11 +104,28 @@ export HOLLYHR_TIME_OFF_DECISION="approve" # or decline
 npm run mcp-governed-time-off
 ```
 
-It reads the record, then calls the named tool `approve_time_off` or
-`decline_time_off`. HollyHR freezes that change and asks for approval in the
-same call, and the script shows you its words. Type the exact confirmation
-phrase to approve; anything else declines and changes nothing. A client without
-the approval form stops before it asks for a change.
+It reads the request with `get_time_off`, then calls `approve_time_off` or
+`decline_time_off`. HollyHR prepares that exact change and the script shows you
+its words. Type the confirmation phrase to approve; anything else changes
+nothing.
+
+HollyHR asks for approval in one of two ways, and the script can show both:
+
+- **With the approval form.** The script tells HollyHR it can show a form, so
+  HollyHR asks in the middle of the one call and saves when you approve.
+- **With a confirming second call**, as in apps without the form, such as
+  ChatGPT. The first call saves nothing and returns the change. When you
+  approve, the script calls the same tool again with the same arguments, plus
+  the `confirmation_token` and `approved_change` it was given.
+
+The form is the default. To see the second way, run:
+
+```bash
+HOLLYHR_MCP_APPROVAL="second-call" npm run mcp-governed-time-off
+```
+
+[How approval works](https://developers.hollyhr.com/mcp-protocol#governed-write-safety)
+has the full rules.
 
 ## Run the Python example
 
